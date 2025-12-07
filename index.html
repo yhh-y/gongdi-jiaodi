@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工地机械安全交底系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF',
+            secondary: '#FF7D00',
+            success: '#00B42A',
+            warning: '#FF7D00',
+            danger: '#F53F3F',
+            gray: {
+              100: '#F2F3F5',
+              200: '#E5E6EB',
+              300: '#C9CDD4',
+              400: '#86909C',
+              500: '#4E5969',
+              600: '#272E3B',
+              700: '#1D2129',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 4px 20px 0 rgba(0, 0, 0, 0.08)',
+            'card-hover': '0 8px 30px 0 rgba(0, 0, 0, 0.12)',
+          }
+        }
+      }
+    </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .step-active {
+        @apply bg-primary text-white border-primary;
+      }
+      .step-completed {
+        @apply bg-success text-white border-success;
+      }
+      .step-pending {
+        @apply bg-gray-100 text-gray-400 border-gray-200;
+      }
+      .form-input-focus {
+        @apply border-primary ring-2 ring-primary/20;
+      }
+      .btn-primary {
+        @apply bg-primary hover:bg-primary/90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5;
+      }
+      .btn-secondary {
+        @apply bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-3 px-6 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg;
+      }
+      .card {
+        @apply bg-white rounded-xl shadow-card hover:shadow-card-hover transition-all duration-300 overflow-hidden;
+      }
+      .animate-fade-in {
+        animation: fadeIn 0.5s ease-in-out;
+      }
+      .animate-slide-up {
+        animation: slideUp 0.5s ease-out;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans text-gray-700 flex flex-col items-center justify-center p-4">
+  <!-- 主容器 -->
+  <div class="w-full max-w-md card p-6 animate-fade-in">
+    <!-- 标题区域 -->
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+        <i class="fa fa-hard-hat text-2xl text-primary"></i>
+      </div>
+      <h1 class="text-[clamp(1.5rem,3vw,1.8rem)] font-bold text-gray-700">工地机械安全交底</h1>
+      <p class="text-gray-400 mt-2">扫码即办 · 安全第一</p>
+    </div>
+
+    <!-- 步骤指示器 -->
+    <div class="flex justify-between items-center mb-8 relative">
+      <div class="absolute top-1/2 left-0 right-0 h-1 bg-gray-200 -translate-y-1/2 z-0"></div>
+      <div class="absolute top-1/2 left-0 h-1 bg-primary -translate-y-1/2 z-10 transition-all duration-500" id="progress-bar" style="width: 0%"></div>
+      
+      <div class="flex flex-col items-center z-20">
+        <div class="w-8 h-8 rounded-full border-2 flex items-center justify-center step-active font-medium text-sm" id="step-1">1</div>
+        <span class="text-xs mt-2 text-gray-500">队伍信息</span>
+      </div>
+      
+      <div class="flex flex-col items-center z-20">
+        <div class="w-8 h-8 rounded-full border-2 flex items-center justify-center step-pending font-medium text-sm" id="step-2">2</div>
+        <span class="text-xs mt-2 text-gray-500">个人信息</span>
+      </div>
+      
+      <div class="flex flex-col items-center z-20">
+        <div class="w-8 h-8 rounded-full border-2 flex items-center justify-center step-pending font-medium text-sm" id="step-3">3</div>
+        <span class="text-xs mt-2 text-gray-500">机械类型</span>
+      </div>
+      
+      <div class="flex flex-col items-center z-20">
+        <div class="w-8 h-8 rounded-full border-2 flex items-center justify-center step-pending font-medium text-sm" id="step-4">4</div>
+        <span class="text-xs mt-2 text-gray-500">确认提交</span>
+      </div>
+    </div>
+
+    <!-- 表单容器 -->
+    <div class="form-container">
+      <!-- 第一步：输入队伍 -->
+      <div class="form-step active animate-slide-up" id="form-step-1">
+        <div class="mb-6">
+          <label for="team" class="block text-gray-600 font-medium mb-2">施工队伍</label>
+          <input type="text" id="team" class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:form-input-focus transition-all" placeholder="请输入您所在的施工队伍名称" required>
+        </div>
+        
+        <div class="flex justify-end mt-8">
+          <button id="next-to-2" class="btn-primary flex items-center">
+            下一步 <i class="fa fa-arrow-right ml-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二步：输入名字 -->
+      <div class="form-step hidden" id="form-step-2">
+        <div class="mb-6">
+          <label for="name" class="block text-gray-600 font-medium mb-2">姓名</label>
+          <input type="text" id="name" class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:form-input-focus transition-all" placeholder="请输入您的姓名" required>
+        </div>
+        
+        <div class="flex justify-between mt-8">
+          <button id="back-to-1" class="btn-secondary flex items-center">
+            <i class="fa fa-arrow-left mr-2"></i> 上一步
+          </button>
+          <button id="next-to-3" class="btn-primary flex items-center">
+            下一步 <i class="fa fa-arrow-right ml-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第三步：选择机械类型 -->
+      <div class="form-step hidden" id="form-step-3">
+        <label class="block text-gray-600 font-medium mb-4">机械类型</label>
+        
+        <div class="grid grid-cols-2 gap-3 mb-6">
+          <div class="relative">
+            <input type="radio" id="type-1" name="machine-type" value="渣土车" class="peer sr-only">
+            <label for="type-1" class="block w-full p-4 border-2 border-gray-200 rounded-lg cursor-pointer peer-checked:border-primary peer-checked:bg-primary/5 transition-all hover:border-gray-300">
+              <i class="fa fa-truck text-xl text-primary mb-2 block text-center"></i>
+              <span class="text-center block">渣土车</span>
+            </label>
+          </div>
+          
+          <div class="relative">
+            <input type="radio" id="type-2" name="machine-type" value="压路机" class="peer sr-only">
+            <label for="type-2" class="block w-full p-4 border-2 border-gray-200 rounded-lg cursor-pointer peer-checked:border-primary peer-checked:bg-primary/5 transition-all hover:border-gray-300">
+              <i class="fa fa-cog text-xl text-primary mb-2 block text-center"></i>
+              <span class="text-center block">压路机</span>
+            </label>
+          </div>
+          
+          <div class="relative">
+            <input type="radio" id="type-3" name="machine-type" value="挖掘机" class="peer sr-only">
+            <label for="type-3" class="block w-full p-4 border-2 border-gray-200 rounded-lg cursor-pointer peer-checked:border-primary peer-checked:bg-primary/5 transition-all hover:border-gray-300">
+              <i class="fa fa-exchange text-xl text-primary mb-2 block text-center"></i>
+              <span class="text-center block">挖掘机</span>
+            </label>
+          </div>
+          
+          <div class="relative">
+            <input type="radio" id="type-4" name="machine-type" value="推土机" class="peer sr-only">
+            <label for="type-4" class="block w-full p-4 border-2 border-gray-200 rounded-lg cursor-pointer peer-checked:border-primary peer-checked:bg-primary/5 transition-all hover:border-gray-300">
+              <i class="fa fa-arrows-h text-xl text-primary mb-2 block text-center"></i>
+              <span class="text-center block">推土机</span>
+            </label>
+          </div>
+          
+          <div class="relative">
+            <input type="radio" id="type-5" name="machine-type" value="平地机" class="peer sr-only">
+            <label for="type-5" class="block w-full p-4 border-2 border-gray-200 rounded-lg cursor-pointer peer-checked:border-primary peer-checked:bg-primary/5 transition-all hover:border-gray-300">
+              <i class="fa fa-align-justify text-xl text-primary mb-2 block text-center"></i>
+              <span class="text-center block">平地机</span>
+            </label>
+          </div>
+          
+          <div class="relative">
+            <input type="radio" id="type-6" name="machine-type" value="洒水车" class="peer sr-only">
+            <label for="type-6" class="block w-full p-4 border-2 border-gray-200 rounded-lg cursor-pointer peer-checked:border-primary peer-checked:bg-primary/5 transition-all hover:border-gray-300">
+              <i class="fa fa-tint text-xl text-primary mb-2 block text-center"></i>
+              <span class="text-center block">洒水车</span>
+            </label>
+          </div>
+        </div>
+        
+        <div class="flex justify-between mt-8">
+          <button id="back-to-2" class="btn-secondary flex items-center">
+            <i class="fa fa-arrow-left mr-2"></i> 上一步
+          </button>
+          <button id="next-to-4" class="btn-primary flex items-center">
+            下一步 <i class="fa fa-arrow-right ml-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第四步：交底内容、签名、拍照 -->
+      <div class="form-step hidden" id="form-step-4">
+        <!-- 交底内容区域 -->
+        <div class="mb-6 bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto border border-gray-200" id="safety-content">
+          <h3 class="text-lg font-bold text-primary mb-3 text-center" id="content-title">安全交底内容</h3>
+          <div id="content-body" class="text-gray-600 space-y-2 text-sm">
+            <!-- 交底内容将通过JS动态加载 -->
+            <p>请先选择机械类型，再查看对应的安全交底内容</p>
+          </div>
+        </div>
+        
+        <!-- 签名区域 -->
+        <div class="mb-6">
+          <label class="block text-gray-600 font-medium mb-2">手写签名</label>
+          <div class="border border-gray-200 rounded-lg overflow-hidden">
+            <canvas id="signature-canvas" class="w-full h-40 bg-white cursor-crosshair"></canvas>
+          </div>
+          <div class="flex justify-end mt-2">
+            <button id="clear-signature" class="text-primary text-sm hover:text-primary/80 transition-colors">
+              <i class="fa fa-eraser mr-1"></i> 清除签名
+            </button>
+          </div>
+        </div>
+        
+        <!-- 拍照区域 -->
+        <div class="mb-6">
+          <label class="block text-gray-600 font-medium mb-2">现场自拍</label>
+          <div id="photo-container" class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors cursor-pointer bg-gray-50">
+            <input type="file" id="photo-upload" accept="image/*" capture="user" class="hidden">
+            <label for="photo-upload" class="cursor-pointer">
+              <i class="fa fa-camera text-3xl text-gray-400 mb-2 block"></i>
+              <span class="text-gray-500">点击拍摄或选择照片</span>
+            </label>
+            <img id="photo-preview" class="hidden mt-2 max-h-40 mx-auto rounded" alt="预览照片">
+          </div>
+        </div>
+        
+        <div class="flex justify-between mt-8">
+          <button id="back-to-3" class="btn-secondary flex items-center">
+            <i class="fa fa-arrow-left mr-2"></i> 上一步
+          </button>
+          <button id="submit-form" class="btn-primary flex items-center">
+            提交 <i class="fa fa-check ml-2"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成功提示弹窗 -->
+  <div id="success-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4 animate-slide-up">
+      <div class="text-center">
+        <div class="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-6">
+          <i class="fa fa-check text-4xl text-success"></i>
+        </div>
+        <h3 class="text-xl font-bold text-gray-700 mb-2">提交成功！</h3>
+        <p class="text-gray-500 mb-6">安全交底已完成，祝您施工顺利</p>
+        <div class="flex flex-col space-y-3">
+          <div class="text-left p-3 bg-gray-50 rounded-lg">
+            <p class="text-sm text-gray-500">施工队伍：<span id="modal-team" class="text-gray-700 font-medium"></span></p>
+            <p class="text-sm text-gray-500">姓名：<span id="modal-name" class="text-gray-700 font-medium"></span></p>
+            <p class="text-sm text-gray-500">机械类型：<span id="modal-type" class="text-gray-700 font-medium"></span></p>
+            <p class="text-sm text-gray-500">提交时间：<span id="modal-time" class="text-gray-700 font-medium"></span></p>
+          </div>
+          <button id="close-modal" class="btn-primary w-full">
+            完成
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 安全交底内容数据
+    const safetyContent = {
+      '渣土车': {
+        title: '渣土车安全交底内容',
+        content: [
+          '1. 出车前必须检查车辆制动、灯光、喇叭、轮胎等安全设施，确保完好有效',
+          '2. 严格遵守交通规则，严禁超速、超载、疲劳驾驶',
+          '3. 施工现场行驶速度不得超过5km/h，注意观察周围人员和障碍物',
+          '4. 装车时听从指挥，不得违规装载，确保货物稳固',
+          '5. 运输途中不得遗撒、飘散货物，遵守城市道路运输规定',
+          '6. 卸车时确认场地坚实，设置警示标志，防止车辆倾翻',
+          '7. 定期对车辆进行保养维护，发现故障及时报修',
+          '8. 严禁酒后驾车、无证驾驶，遵守工地安全管理规定'
+        ]
+      },
+      '压路机': {
+        title: '压路机安全交底内容',
+        content: [
+          '1. 作业前检查机械各部位螺栓紧固情况，液压系统、制动系统是否正常',
+          '2. 启动前鸣笛示警，确认作业区域无人员和障碍物',
+          '3. 作业时按规定路线行驶，不得在未压实的路基边缘行驶',
+          '4. 碾压过程中注意观察周围环境，避免碰撞其他设备和人员',
+          '5. 严禁在压路机运转时进行保养、维修作业',
+          '6. 转移作业地点时，低速行驶，遵守施工现场交通规则',
+          '7. 作业结束后，将机械停放在平坦、安全的位置，拉好手刹',
+          '8. 定期检查机械润滑油、液压油液位，保持设备良好状态'
+        ]
+      },
+      '挖掘机': {
+        title: '挖掘机安全交底内容',
+        content: [
+          '1. 作业前检查挖掘机液压系统、行走机构、回转机构等是否正常',
+          '2. 选择坚实平整的场地停放挖掘机，必要时铺垫钢板或碎石',
+          '3. 作业时设置警戒区域，禁止无关人员进入作业半径',
+          '4. 挖掘过程中避免铲斗碰撞边坡、支护结构和其他建筑物',
+          '5. 严禁超载作业，不得挖掘超过机械能力的物料',
+          '6. 回转作业时注意观察周围环境，避免碰撞电线、管道等设施',
+          '7. 上下挖掘机时抓牢扶手，禁止跳跃，作业时系好安全带',
+          '8. 定期对设备进行保养，及时更换磨损部件，确保安全运行'
+        ]
+      },
+      '推土机': {
+        title: '推土机安全交底内容',
+        content: [
+          '1. 作业前检查推土机发动机、传动系统、制动系统、液压系统是否正常',
+          '2. 启动前鸣笛示警，确认作业区域安全，无人员逗留',
+          '3. 作业时按施工方案进行推土，不得违规操作，避免边坡塌方',
+          '4. 推土过程中注意观察前方和两侧，避免碰撞障碍物',
+          '5. 严禁在坡道上停车，必要时用三角木楔紧车轮',
+          '6. 转移作业地点时，低速行驶，遵守交通规则，注意行人',
+          '7. 作业结束后，将推土机停放在平坦安全位置，清理设备上的杂物',
+          '8. 定期检查设备润滑油、冷却液，保持设备良好技术状态'
+        ]
+      },
+      '平地机': {
+        title: '平地机安全交底内容',
+        content: [
+          '1. 作业前检查平地机各部位连接螺栓、液压系统、制动系统是否正常',
+          '2. 启动后进行试运转，检查转向、制动、刮刀升降是否灵活可靠',
+          '3. 作业时设置警戒标志，禁止无关人员进入作业区域',
+          '4. 平整作业时按顺序进行，避免重叠或遗漏，确保平整度符合要求',
+          '5. 严禁在未平整的地面高速行驶，转弯时减速慢行',
+          '6. 作业过程中注意观察周围环境，避免碰撞电线杆、管道等设施',
+          '7. 夜间作业时确保照明设备完好，视线良好',
+          '8. 作业结束后，将刮刀降至地面，停放在安全平坦位置'
+        ]
+      },
+      '洒水车': {
+        title: '洒水车安全交底内容',
+        content: [
+          '1. 作业前检查洒水车水箱、水泵、水管、喷头等是否完好，无漏水现象',
+          '2. 启动后检查制动、转向、灯光等安全设施是否正常有效',
+          '3. 洒水作业时控制车速，一般不超过15km/h，避免溅湿行人',
+          '4. 洒水宽度和水量根据路面情况调整，确保洒水均匀',
+          '5. 作业时注意避让行人、非机动车和其他车辆',
+          '6. 严禁在人员密集区域高速洒水，避免造成安全事故',
+          '7. 水箱加水时听从指挥，避免溢出，节约用水',
+          '8. 作业结束后及时清理设备，检查水箱、管道有无损坏，确保下次正常使用'
+        ]
+      }
+    };
+
+    // DOM元素
+    const formSteps = document.querySelectorAll('.form-step');
+    const progressBar = document.getElementById('progress-bar');
+    const steps = [
+      document.getElementById('step-1'),
+      document.getElementById('step-2'),
+      document.getElementById('step-3'),
+      document.getElementById('step-4')
+    ];
+    
+    // 表单数据
+    let formData = {
+      team: '',
+      name: '',
+      machineType: '',
+      signature: '',
+      photo: ''
+    };
+
+    // 步骤切换函数
+    function goToStep(stepNumber) {
+      // 隐藏所有步骤
+      formSteps.forEach(step => step.classList.add('hidden'));
+      
+      // 显示目标步骤
+      document.getElementById(`form-step-${stepNumber}`).classList.remove('hidden');
+      document.getElementById(`form-step-${stepNumber}`).classList.add('animate-slide-up');
+      
+      // 更新步骤指示器
+      steps.forEach((step, index) => {
+        const stepIndex = index + 1;
+        step.className = 'w-8 h-8 rounded-full border-2 flex items-center justify-center font-medium text-sm';
+        
+        if (stepIndex < stepNumber) {
+          step.classList.add('step-completed');
+          step.innerHTML = '<i class="fa fa-check text-xs"></i>';
+        } else if (stepIndex === stepNumber) {
+          step.classList.add('step-active');
+          step.textContent = stepIndex;
+        } else {
+          step.classList.add('step-pending');
+          step.textContent = stepIndex;
+        }
+      });
+      
+      // 更新进度条
+      progressBar.style.width = `${(stepNumber - 1) * 33.33}%`;
+    }
+
+    // 签名功能实现
+    const canvas = document.getElementById('signature-canvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    // 设置canvas尺寸
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // 开始绘制
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      startDrawing({
+        clientX: touch.clientX - rect.left,
+        clientY: touch.clientY - rect.top
+      });
+    });
+
+    // 绘制中
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      draw({
+        clientX: touch.clientX - rect.left,
+        clientY: touch.clientY - rect.top
+      });
+    });
+
+    // 结束绘制
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseout', stopDrawing);
+    canvas.addEventListener('touchend', stopDrawing);
+    canvas.addEventListener('touchcancel', stopDrawing);
+
+    function startDrawing(e) {
+      isDrawing = true;
+      [lastX, lastY] = [e.clientX, e.clientY];
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      
+      ctx.strokeStyle = '#165DFF';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      ctx.lineTo(e.clientX, e.clientY);
+      ctx.stroke();
+      
+      [lastX, lastY] = [e.clientX, e.clientY];
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+      // 保存签名数据
+      formData.signature = canvas.toDataURL('image/png');
+    }
+
+    // 清除签名
+    document.getElementById('clear-signature').addEventListener('click', () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      formData.signature = '';
+    });
+
+    // 照片预览功能
+    const photoUpload = document.getElementById('photo-upload');
+    const photoPreview = document.getElementById('photo-preview');
+
+    photoUpload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          photoPreview.src = event.target.result;
+          photoPreview.classList.remove('hidden');
+          formData.photo = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // 加载安全交底内容
+    function loadSafetyContent(type) {
+      const content = safetyContent[type];
+      if (content) {
+        document.getElementById('content-title').textContent = content.title;
+        const contentBody = document.getElementById('content-body');
+        contentBody.innerHTML = '';
+        content.content.forEach(item => {
+          const p = document.createElement('p');
+          p.textContent = item;
+          contentBody.appendChild(p);
+        });
+      }
+    }
+
+    // 表单提交验证
+    function validateForm() {
+      if (!formData.team) {
+        alert('请输入施工队伍名称');
+        return false;
+      }
+      
+      if (!formData.name) {
+        alert('请输入您的姓名');
+        return false;
+      }
+      
+      if (!formData.machineType) {
+        alert('请选择机械类型');
+        return false;
+      }
+      
+      if (!formData.signature) {
+        alert('请完成手写签名');
+        return false;
+      }
+      
+      if (!formData.photo) {
+        alert('请拍摄或上传自拍照片');
+        return false;
+      }
+      
+      return true;
+    }
+
+    // 事件监听
+    document.getElementById('next-to-2').addEventListener('click', () => {
+      formData.team = document.getElementById('team').value.trim();
+      if (formData.team) {
+        goToStep(2);
+      } else {
+        alert('请输入施工队伍名称');
+      }
+    });
+
+    document.getElementById('back-to-1').addEventListener('click', () => {
+      goToStep(1);
+    });
+
+    document.getElementById('next-to-3').addEventListener('click', () => {
+      formData.name = document.getElementById('name').value.trim();
+      if (formData.name) {
+        goToStep(3);
+      } else {
+        alert('请输入您的姓名');
+      }
+    });
+
+    document.getElementById('back-to-2').addEventListener('click', () => {
+      goToStep(2);
+    });
+
+    document.getElementById('next-to-4').addEventListener('click', () => {
+      const selectedType = document.querySelector('input[name="machine-type"]:checked');
+      if (selectedType) {
+        formData.machineType = selectedType.value;
+        loadSafetyContent(formData.machineType);
+        goToStep(4);
+      } else {
+        alert('请选择机械类型');
+      }
+    });
+
+    document.getElementById('back-to-3').addEventListener('click', () => {
+      goToStep(3);
+    });
+
+    document.getElementById('submit-form').addEventListener('click', () => {
+      if (validateForm()) {
+        // 填充模态框数据
+        document.getElementById('modal-team').textContent = formData.team;
+        document.getElementById('modal-name').textContent = formData.name;
+        document.getElementById('modal-type').textContent = formData.machineType;
+        
+        // 格式化时间
+        const now = new Date();
+        const timeStr = now.toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        document.getElementById('modal-time').textContent = timeStr;
+        
+        // 显示成功弹窗
+        document.getElementById('success-modal').classList.remove('hidden');
+        
+        // 这里可以添加数据提交到服务器的逻辑
+        console.log('表单数据：', formData);
+      }
+    });
+
+    document.getElementById('close-modal').addEventListener('click', () => {
+      document.getElementById('success-modal').classList.add('hidden');
+      // 重置表单
+      document.getElementById('team').value = '';
+      document.getElementById('name').value = '';
+      document.querySelectorAll('input[name="machine-type"]').forEach(input => input.checked = false);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      photoPreview.classList.add('hidden');
+      photoPreview.src = '';
+      photoUpload.value = '';
+      
+      // 重置表单数据
+      formData = {
+        team: '',
+        name: '',
+        machineType: '',
+        signature: '',
+        photo: ''
+      };
+      
+      // 返回第一步
+      goToStep(1);
+    });
+
+    // 初始化第一步
+    goToStep(1);
+  </script>
+</body>
+</html>
